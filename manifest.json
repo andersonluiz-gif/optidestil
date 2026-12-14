@@ -1,10 +1,10 @@
 {
-  "name": "OptiDestil • Monte Alegre",
+  "name": "OptiDestil • Usina Monte Alegre",
   "short_name": "OptiDestil",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#07111e",
-  "theme_color": "#07111e",
+  "background_color": "#050d18",
+  "theme_color": "#050d18",
   "icons": [
     {
       "src": "icon-192.png",

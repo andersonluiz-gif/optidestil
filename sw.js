@@ -1,4 +1,4 @@
-const CACHE_NAME = "optidestil-monte-alegre-v1";
+const CACHE_NAME = "optidestil-montealegre-v2";
 const ASSETS = [
   "./",
   "./index.html",
