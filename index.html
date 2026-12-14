@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07111e" />
+  <title>OptiDestil • Monte Alegre</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    :root {
+      --bg: #07111e;
+      --panel: #0c1a2b;
+      --card: #102238;
+      --border: #203957;
+      --text: #eef4fa;
+      --muted: #8ea6c2;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --alert: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; min-height: 100vh; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 16px; margin-bottom: 12px; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo { height: 38px; width: auto; border-radius: 6px; object-fit: contain; background: #ffffff; padding: 2px 6px; }
+    .brand-title { font-size: 18px; font-weight: 700; letter-spacing: 0.4px; }
+    .badge { background: #163252; color: var(--accent); padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; margin-left: 6px; }
+    .submeta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    button {
+      background: #162e4b; color: var(--text); border: 1px solid #294b73;
+      border-radius: 7px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: var(--accent); color: #051220; border-color: var(--accent); }
+    .alert-banner {
+      background: #21180f; border: 1px solid #78460c; color: #fde68a;
+      border-radius: 8px; padding: 9px 14px; font-size: 12px; margin-bottom: 12px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    }
+    .card-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .card-title { font-size: 12px; font-weight: 700; letter-spacing: 0.6px; color: var(--accent); text-transform: uppercase; }
+    .tag { font-size: 10px; padding: 2px 7px; border-radius: 5px; background: #193452; color: #cbd5e1; }
+    .kv-row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .kv-label { color: var(--muted); }
+    .kv-val { font-weight: 700; }
+    .foot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .foot-box-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .foot-box-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .status-pill { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .pill-ok { background: rgba(34,197,94,0.16); color: #4ade80; }
+    .pill-warn { background: rgba(245,158,11,0.16); color: #fbbf24; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <img src="logo-removebg-preview.png" alt="Logo Monte Alegre" class="brand-logo" onerror="this.style.display='none'" />
+      <div>
+        <div class="brand-title">OptiDestil <span class="badge">MONTE ALEGRE</span></div>
+        <div class="submeta">Planilha: 19oc9JltyoAsEYbhNbuX2n60pbRQd6U3v • Janela 2h (07:00..05:00) • Reset 07h00</div>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="btn-ferm" class="active" onclick="setTab('ferm')">1. FERMENTAÇÃO (LAB)</button>
+      <button id="btn-dest" onclick="setTab('dest')">2. DESTILAÇÃO (LAB)</button>
+      <button onclick="fetchFeed()">Atualizar</button>
+      <span id="meta-status" style="font-size:11px; color:var(--muted);">Aguardando feed...</span>
+    </div>
+  </div>
+
+  <div class="alert-banner" id="banner-alerta">
+    Rotação de 2h em horários ímpares (07:00, 09:00, 11:00... 05:00) • Virada do dia operacional às 07:00 • Último vs. Média Dia (07h00).
+  </div>
+
+  <div id="view-ferm" class="grid">
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">Mosto Alimentação</span><span class="tag" id="lbl-dia-1">DIA 07H</span></div>
+      <div class="kv-row"><span class="kv-label">Brix / Pol</span><span class="kv-val" id="m-brix-pol">--</span></div>
+      <div class="kv-row"><span class="kv-label">Pureza / AR</span><span class="kv-val" id="m-pur-ar">--</span></div>
+      <div class="kv-row"><span class="kv-label">Acidez H2SO4</span><span class="kv-val" id="m-ac-alim">--</span></div>
+      <div class="foot-grid">
+        <div><div class="foot-box-label">Último ART</div><div class="foot-box-val" id="m-art-ult">--</div></div>
+        <div><div class="foot-box-label">Média Dia (07h00)</div><div class="foot-box-val" id="m-art-med">--</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">Mosto Fermentado</span><span class="tag" id="lbl-dia-2">DIA 07H</span></div>
+      <div class="kv-row"><span class="kv-label">% Fermento</span><span class="kv-val" id="f-ferm">--</span></div>
+      <div class="kv-row"><span class="kv-label">Acidez H2SO4</span><span class="kv-val" id="f-ac">--</span></div>
+      <div class="kv-row"><span class="kv-label">ART Residual</span><span class="kv-val" id="f-artres">--</span></div>
+      <div class="foot-grid">
+        <div><div class="foot-box-label">Último °GL</div><div class="foot-box-val" id="f-gl-ult">--</div></div>
+        <div><div class="foot-box-label">Média Dia (07h00)</div><div class="foot-box-val" id="f-gl-med">--</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">Vinho</span><span class="tag" id="lbl-dia-3">DIA 07H</span></div>
+      <div class="kv-row"><span class="kv-label">% Fermento</span><span class="kv-val" id="v-ferm">--</span></div>
+      <div class="kv-row"><span class="kv-label">Acidez H2SO4</span><span class="kv-val" id="v-ac">--</span></div>
+      <div class="foot-grid">
+        <div><div class="foot-box-label">Último °GL</div><div class="foot-box-val" id="v-gl-ult">--</div></div>
+        <div><div class="foot-box-label">Média Dia (07h00)</div><div class="foot-box-val" id="v-gl-med">--</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">Leite Puro</span><span class="tag">VIABILIDADE</span></div>
+      <div class="kv-row"><span class="kv-label">% Fermento / °GL</span><span class="kv-val" id="p-ferm-gl">--</span></div>
+      <div class="kv-row"><span class="kv-label">pH / Brix</span><span class="kv-val" id="p-ph-brix">--</span></div>
+      <div class="foot-grid">
+        <div><div class="foot-box-label">Última Viab.</div><div class="foot-box-val" id="p-viab-ult">--</div></div>
+        <div><div class="foot-box-label">Média Dia (07h00)</div><div class="foot-box-val" id="p-viab-med">--</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">Leite Tratado</span><span class="tag">VIABILIDADE</span></div>
+      <div class="kv-row"><span class="kv-label">% Fermento / °GL</span><span class="kv-val" id="t-ferm-gl">--</span></div>
+      <div class="kv-row"><span class="kv-label">pH / Brix</span><span class="kv-val" id="t-ph-brix">--</span></div>
+      <div class="foot-grid">
+        <div><div class="foot-box-label">Última Viab.</div><div class="foot-box-val" id="t-viab-ult">--</div></div>
+        <div><div class="foot-box-label">Média Dia (07h00)</div><div class="foot-box-val" id="t-viab-med">--</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">Eficiência & Delta Acidez</span><span class="status-pill pill-warn" id="ef-badge">07H00</span></div>
+      <div class="kv-row"><span class="kv-label">Delta Acidez (Últ. / Méd. 07h)</span><span class="kv-val" id="delta-ac">--</span></div>
+      <div class="foot-grid">
+        <div><div class="foot-box-label">Última Eficiência</div><div class="foot-box-val" id="ef-ult">--</div></div>
+        <div><div class="foot-box-label">Média Dia (07h00)</div><div class="foot-box-val" id="ef-med">--</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-dest" class="grid" style="display:none;">
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">Etanol Anidro</span><span class="tag">DESTILAÇÃO</span></div>
+      <div class="kv-row"><span class="kv-label">Densidade 20°C</span><span class="kv-val" id="a-dens">--</span></div>
+      <div class="kv-row"><span class="kv-label">Acidez / Condutividade</span><span class="kv-val" id="a-ac-cond">--</span></div>
+      <div class="foot-grid">
+        <div><div class="foot-box-label">Último °INPM</div><div class="foot-box-val" id="a-inpm-ult">--</div></div>
+        <div><div class="foot-box-label">Média Dia (07h00)</div><div class="foot-box-val" id="a-inpm-med">--</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">Vinhaça</span><span class="tag">COLUNA 1</span></div>
+      <div class="kv-row"><span class="kv-label">Janela / Status</span><span class="kv-val" id="vc-jan">--</span></div>
+      <div class="foot-grid">
+        <div><div class="foot-box-label">Último Teor Alc.</div><div class="foot-box-val" id="vc-ult">--</div></div>
+        <div><div class="foot-box-label">Média Dia (07h00)</div><div class="foot-box-val" id="vc-med">--</div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const FEED_URL = "https://script.google.com/macros/s/AKfycbzHFtIYBI6KH2ixYtSY8s5EOyEFdx_lCJWJ3BiGfjzkyWzPjRBnv_xfgKvM8SE9xMH0vQ/exec";
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+
+    function fmtNum(v, dec = 2, suffix = "") {
+      if (v === null || v === undefined || v === "" || Number.isNaN(Number(v))) return "--";
+      return Number(v).toFixed(dec).replace(".", ",") + suffix;
+    }
+
+    function setTab(t) {
+      document.getElementById("view-ferm").style.display = t === "ferm" ? "grid" : "none";
+      document.getElementById("view-dest").style.display = t === "dest" ? "grid" : "none";
+      document.getElementById("btn-ferm").classList.toggle("active", t === "ferm");
+      document.getElementById("btn-dest").classList.toggle("active", t === "dest");
+    }
+
+    function lastValidRow(rows) {
+      if (!Array.isArray(rows)) return null;
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const r = rows[i];
+        if (r && r[0] && (r[3] === "ENVIADO" || r[7] !== "" || r[17] !== "")) return r;
+      }
+      return null;
+    }
+
+    function renderPayload(data) {
+      const labRows = data.labRows || [];
+      const destRows = data.destRows || [];
+      const res = data.resumoDiario || {};
+      const diaAtual = res.dia_operacional_atual || "--";
+      const d = res.resumo_dia_atual || {};
+      const rLab = lastValidRow(labRows) || [];
+      const rDest = lastValidRow(destRows) || [];
+
+      ["lbl-dia-1", "lbl-dia-2", "lbl-dia-3"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = "DIA 07H: " + diaAtual;
+      });
+
+      document.getElementById("m-brix-pol").textContent = `${fmtNum(rLab[4])} / ${fmtNum(rLab[5])}`;
+      document.getElementById("m-pur-ar").textContent = `${fmtNum(rLab[6])} / ${fmtNum(rLab[9])}`;
+      document.getElementById("m-ac-alim").textContent = fmtNum(rLab[8], 2, " g/L");
+      document.getElementById("m-art-ult").textContent = fmtNum(d.art && d.art.ultimo, 2, " %");
+      document.getElementById("m-art-med").textContent = fmtNum(d.art && d.art.media_dia_07h, 2, " %");
+
+      document.getElementById("f-ferm").textContent = fmtNum(rLab[10], 2, " %");
+      document.getElementById("f-ac").textContent = fmtNum(rLab[11], 2, " g/L");
+      document.getElementById("f-artres").textContent = fmtNum(rLab[15], 2, " %");
+      document.getElementById("f-gl-ult").textContent = fmtNum(d.gl_ferm && d.gl_ferm.ultimo, 2, " °GL");
+      document.getElementById("f-gl-med").textContent = fmtNum(d.gl_ferm && d.gl_ferm.media_dia_07h, 2, " °GL");
+
+      document.getElementById("v-ferm").textContent = fmtNum(rLab[16], 2, " %");
+      document.getElementById("v-ac").textContent = fmtNum(rLab[18], 2, " g/L");
+      document.getElementById("v-gl-ult").textContent = fmtNum(d.gl_vinho && d.gl_vinho.ultimo, 2, " °GL");
+      document.getElementById("v-gl-med").textContent = fmtNum(d.gl_vinho && d.gl_vinho.media_dia_07h, 2, " °GL");
+
+      document.getElementById("p-ferm-gl").textContent = `${fmtNum(rLab[19])} / ${fmtNum(rLab[22])}`;
+      document.getElementById("p-ph-brix").textContent = `${fmtNum(rLab[20])} / ${fmtNum(rLab[21])}`;
+      document.getElementById("p-viab-ult").textContent = fmtNum(d.puro_viab && d.puro_viab.ultimo, 2, " %");
+      document.getElementById("p-viab-med").textContent = fmtNum(d.puro_viab && d.puro_viab.media_dia_07h, 2, " %");
+
+      document.getElementById("t-ferm-gl").textContent = `${fmtNum(rLab[24])} / ${fmtNum(rLab[27])}`;
+      document.getElementById("t-ph-brix").textContent = `${fmtNum(rLab[25])} / ${fmtNum(rLab[26])}`;
+      document.getElementById("t-viab-ult").textContent = fmtNum(d.trat_viab && d.trat_viab.ultimo, 2, " %");
+      document.getElementById("t-viab-med").textContent = fmtNum(d.trat_viab && d.trat_viab.media_dia_07h, 2, " %");
+
+      document.getElementById("delta-ac").textContent = `${fmtNum(d.delta_acidez && d.delta_acidez.ultimo)} / ${fmtNum(d.delta_acidez && d.delta_acidez.media_dia_07h)} g/L`;
+      document.getElementById("ef-ult").textContent = fmtNum(d.eficiencia && d.eficiencia.ultimo, 2, " %");
+      document.getElementById("ef-med").textContent = fmtNum(d.eficiencia && d.eficiencia.media_dia_07h, 2, " %");
+
+      document.getElementById("a-dens").textContent = fmtNum(rDest[4], 4);
+      document.getElementById("a-ac-cond").textContent = `${fmtNum(rDest[6], 3)} / ${fmtNum(rDest[7], 1)}`;
+      document.getElementById("a-inpm-ult").textContent = fmtNum(d.anidro_inpm && d.anidro_inpm.ultimo, 2, " °INPM");
+      document.getElementById("a-inpm-med").textContent = fmtNum(d.anidro_inpm && d.anidro_inpm.media_dia_07h, 2, " °INPM");
+
+      document.getElementById("vc-jan").textContent = `${rDest[0] || "--"} • ${rDest[1] || "--"}`;
+      document.getElementById("vc-ult").textContent = fmtNum(d.vinhaca_alc && d.vinhaca_alc.ultimo, 2, " %");
+      document.getElementById("vc-med").textContent = fmtNum(d.vinhaca_alc && d.vinhaca_alc.media_dia_07h, 2, " %");
+
+      document.getElementById("meta-status").textContent = "Atualizado: " + new Date().toLocaleTimeString("pt-BR");
+    }
+
+    async function fetchFeed() {
+      if (!FEED_URL) {
+        document.getElementById("meta-status").textContent = "FEED_URL não configurado.";
+        return;
+      }
+      try {
+        const resp = await fetch(FEED_URL, { cache: "no-store" });
+        const json = await resp.json();
+        if (json && json.ok) renderPayload(json);
+      } catch (err) {
+        document.getElementById("meta-status").textContent = "Erro ao consultar feed.";
+      }
+    }
+
+    fetchFeed();
+  </script>
+</body>
+</html>
